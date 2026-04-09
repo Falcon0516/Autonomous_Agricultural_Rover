@@ -6,3 +6,7 @@ __pycache__/
 requirements.txt
 *.pyc
 .vscode/
+*.log
+*.pt
+*.onnx
+data/raw/
