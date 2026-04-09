@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rover Mission Control</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">🚀</span>
+                <h1>Rover Mission Control</h1>
+            </div>
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-dot disconnected"></span>
+                <span>Disconnected</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Left Panel: Telemetry -->
+            <aside class="panel telemetry-panel">
+                <h2 class="panel-title">📡 Telemetry</h2>
+
+                <div class="telemetry-section">
+                    <h3>GPS Position</h3>
+                    <div class="telemetry-grid">
+                        <div class="telemetry-item">
+                            <span class="label">Latitude</span>
+                            <span class="value" id="gpsLat">--</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="label">Longitude</span>
+                            <span class="value" id="gpsLon">--</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="label">Altitude</span>
+                            <span class="value" id="gpsAlt">-- m</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="label">Speed</span>
+                            <span class="value" id="gpsSpeed">-- m/s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="telemetry-section">
+                    <h3>Heading</h3>
+                    <div class="compass-container">
+                        <div class="compass" id="compass">
+                            <div class="compass-needle" id="compassNeedle"></div>
+                            <span class="compass-label">N</span>
+                        </div>
+                        <div class="heading-value">
+                            <span id="headingValue">--</span>°
+                            <span class="heading-status" id="headingStatus">UNLOCKED</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="telemetry-section">
+                    <h3>Accelerometer</h3>
+                    <div class="accel-bars">
+                        <div class="accel-bar">
+                            <span class="axis">X</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="accelX"></div>
+                            </div>
+                            <span class="bar-value" id="accelXVal">0.00</span>
+                        </div>
+                        <div class="accel-bar">
+                            <span class="axis">Y</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="accelY"></div>
+                            </div>
+                            <span class="bar-value" id="accelYVal">0.00</span>
+                        </div>
+                        <div class="accel-bar">
+                            <span class="axis">Z</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="accelZ"></div>
+                            </div>
+                            <span class="bar-value" id="accelZVal">0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="telemetry-section">
+                    <h3>🔊 Ultrasonic</h3>
+                    <div class="ultrasonic-display">
+                        <div class="us-sensor">
+                            <span class="us-label">L (-45°)</span>
+                            <div class="us-bar-track">
+                                <div class="us-bar-fill" id="usBarL"></div>
+                            </div>
+                            <span class="us-value" id="usValL">400 cm</span>
+                        </div>
+                        <div class="us-sensor">
+                            <span class="us-label">M (0°)</span>
+                            <div class="us-bar-track">
+                                <div class="us-bar-fill" id="usBarM"></div>
+                            </div>
+                            <span class="us-value" id="usValM">400 cm</span>
+                        </div>
+                        <div class="us-sensor">
+                            <span class="us-label">R (+45°)</span>
+                            <div class="us-bar-track">
+                                <div class="us-bar-fill" id="usBarR"></div>
+                            </div>
+                            <span class="us-value" id="usValR">400 cm</span>
+                        </div>
+                    </div>
+                    <div class="us-safety" id="usSafety">
+                        <span class="us-safety-dot safe"></span>
+                        <span id="usSafetyText">Clear</span>
+                    </div>
+                </div>
+
+                <div class="telemetry-section stats">
+                    <div class="stat-row">
+                        <span>Commands Sent</span>
+                        <span id="cmdCount">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Reconnects</span>
+                        <span id="reconnects">0</span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center: Map -->
+            <section class="map-container">
+                <div id="map"></div>
+                <div class="map-controls">
+                    <button class="map-btn" id="centerRover" title="Center on Rover">🎯</button>
+                    <button class="map-btn" id="followRover" title="Follow Rover">👁️</button>
+                    <button class="map-btn" id="addNodeMode" title="Add Waypoint">📍</button>
+                    <button class="map-btn" id="clearTrail" title="Clear Trail">🧹</button>
+                    <button class="map-btn" id="clearNodes" title="Clear All">🗑️</button>
+                </div>
+                <div class="map-info" id="mapInfo">Click map to add waypoints</div>
+                <div class="rover-info" id="roverInfo">
+                    <span class="rover-coords">Rover: --</span>
+                </div>
+            </section>
+
+            <!-- Right Panel: Controls & Navigation -->
+            <aside class="panel control-panel">
+                <h2 class="panel-title">🎮 Controls</h2>
+
+                <!-- Mode Selector -->
+                <div class="mode-selector">
+                    <button class="mode-btn active" data-mode="MANUAL">Manual</button>
+                    <button class="mode-btn" data-mode="AUTONOMOUS">Auto</button>
+                    <button class="mode-btn" data-mode="AEGIS">🤖 Aegis</button>
+                </div>
+
+                <!-- Manual Controls -->
+                <div class="manual-controls" id="manualControls">
+                    <div class="control-hint">Use W/A/S/D or buttons</div>
+                    <div class="control-grid">
+                        <div></div>
+                        <button class="ctrl-btn" id="btnForward">W<br>▲</button>
+                        <div></div>
+                        <button class="ctrl-btn" id="btnLeft">A<br>◄</button>
+                        <button class="ctrl-btn stop" id="btnStop">STOP</button>
+                        <button class="ctrl-btn" id="btnRight">D<br>►</button>
+                        <div></div>
+                        <button class="ctrl-btn" id="btnReverse">S<br>▼</button>
+                        <div></div>
+                    </div>
+                    <div class="pivot-controls">
+                        <button class="pivot-btn" id="pivot90Left">↺ 90°</button>
+                        <button class="pivot-btn" id="pivot90Right">90° ↻</button>
+                    </div>
+                </div>
+
+                <!-- Navigation Panel -->
+                <div class="nav-panel">
+                    <h3>Navigation</h3>
+                    <div class="nav-status" id="navStatus">
+                        <span class="nav-state">IDLE</span>
+                    </div>
+                    <div class="nav-target" id="navTarget">
+                        <span class="label">Target Node</span>
+                        <span class="value">None</span>
+                    </div>
+                    <div class="nav-distance" id="navDistance">
+                        <span class="label">Distance</span>
+                        <span class="value">-- m</span>
+                    </div>
+                    <div class="nav-progress" id="navProgress">
+                        <div class="progress-track">
+                            <div class="progress-fill"></div>
+                        </div>
+                        <span class="progress-text">0/0</span>
+                    </div>
+                    <div class="nav-buttons">
+                        <button class="nav-btn start" id="startNav">▶ Start</button>
+                        <button class="nav-btn stop" id="stopNav">⏹ Stop</button>
+                    </div>
+                </div>
+
+                <!-- Waypoint List -->
+                <div class="waypoint-list">
+                    <h3>Waypoints</h3>
+                    <ul id="waypointList"></ul>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Emergency Stop Bar -->
+        <footer class="emergency-bar">
+            <button class="emergency-btn" id="emergencyStop">
+                ⚠️ EMERGENCY STOP
+            </button>
+        </footer>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // ============================================================
+        // CONFIG
+        // ============================================================
+        const WS_URL = 'ws://localhost:8080';
+        const BASE_SPEED = 200;
+        const PIVOT_SPEED = 150;
+
+        // ============================================================
+        // STATE
+        // ============================================================
+        let ws = null;
+        let connected = false;
+        let map = null;
+        let roverMarker = null;
+        let waypointMarkers = {};
+        let pathLines = [];
+        let addNodeMode = false;
+        let currentMode = 'MANUAL';
+        let keysPressed = new Set();
+
+        // ============================================================
+        // ROVER TRACKING STATE
+        // ============================================================
+        let roverTrail = null;           // Polyline showing path traveled
+        let roverTrailPoints = [];       // Array of [lat, lon] points
+        let followRoverMode = false;     // Auto-follow rover on map
+        let lastRoverLat = 0;
+        let lastRoverLon = 0;
+        let lastRoverHeading = 0;
+        let hasReceivedGPS = false;      // Track if we've received valid GPS
+        const MIN_TRAIL_DISTANCE = 0.5;  // Minimum meters between trail points
+        const MAX_TRAIL_POINTS = 500;    // Max points to keep in trail
+
+        // ============================================================
+        // WEBSOCKET
+        // ============================================================
+        function connect() {
+            ws = new WebSocket(WS_URL);
+
+            ws.onopen = () => {
+                connected = true;
+                updateConnectionStatus(true);
+                console.log('[WS] Connected');
+
+                // Request current state
+                ws.send(JSON.stringify({ type: 'get_state' }));
+                ws.send(JSON.stringify({ type: 'get_graph' }));
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleMessage(data);
+                } catch (e) {
+                    console.error('Parse error:', e);
+                }
+            };
+
+            ws.onclose = () => {
+                connected = false;
+                updateConnectionStatus(false);
+                console.log('[WS] Disconnected, reconnecting...');
+                setTimeout(connect, 2000);
+            };
+
+            ws.onerror = (error) => {
+                console.error('[WS] Error:', error);
+            };
+        }
+
+        function send(data) {
+            if (ws && connected) {
+                ws.send(JSON.stringify(data));
+            }
+        }
+
+        function updateConnectionStatus(isConnected) {
+            const status = document.getElementById('connectionStatus');
+            const dot = status.querySelector('.status-dot');
+            const text = status.querySelector('span:last-child');
+
+            if (isConnected) {
+                dot.className = 'status-dot connected';
+                text.textContent = 'Connected';
+            } else {
+                dot.className = 'status-dot disconnected';
+                text.textContent = 'Disconnected';
+            }
+        }
+
+        // ============================================================
+        // MESSAGE HANDLER
+        // ============================================================
+        function handleMessage(data) {
+            switch (data.type) {
+                case 'telemetry':
+                    updateTelemetry(data);
+                    break;
+                case 'graph':
+                    updateGraph(data.data);
+                    break;
+                case 'node_added':
+                    addWaypointMarker(data.node);
+                    break;
+                case 'nodes_connected':
+                    // Redraw connections
+                    send({ type: 'get_graph' });
+                    break;
+                case 'path_set':
+                    console.log('Path set:', data.path);
+                    break;
+                case 'graph_cleared':
+                    clearAllWaypoints();
+                    break;
+            }
+        }
+
+        function updateTelemetry(data) {
+            // GPS
+            if (data.gps) {
+                const lat = data.gps.lat;
+                const lon = data.gps.lon;
+
+                document.getElementById('gpsLat').textContent = lat.toFixed(6);
+                document.getElementById('gpsLon').textContent = lon.toFixed(6);
+                document.getElementById('gpsAlt').textContent = data.gps.alt.toFixed(1) + ' m';
+                document.getElementById('gpsSpeed').textContent = data.gps.speed.toFixed(2) + ' m/s';
+
+                // Update rover info overlay
+                document.querySelector('#roverInfo .rover-coords').textContent =
+                    `Rover: ${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+
+                // Update rover marker position with animation
+                if (lat !== 0 && lon !== 0) {
+                    updateRoverPosition(lat, lon, data.heading?.current || lastRoverHeading);
+                }
+            }
+
+            // Heading
+            if (data.heading) {
+                const heading = data.heading.current;
+                document.getElementById('headingValue').textContent = heading.toFixed(0);
+
+                // Rotate compass needle
+                const needle = document.getElementById('compassNeedle');
+                needle.style.transform = `rotate(${heading}deg)`;
+
+                // Update lock status
+                const status = document.getElementById('headingStatus');
+                if (data.heading.locked) {
+                    status.textContent = 'LOCKED';
+                    status.className = 'heading-status locked';
+                } else {
+                    status.textContent = 'UNLOCKED';
+                    status.className = 'heading-status';
+                }
+            }
+
+            // Accelerometer
+            if (data.accel) {
+                updateAccelBar('X', data.accel.x);
+                updateAccelBar('Y', data.accel.y);
+                updateAccelBar('Z', data.accel.z);
+            }
+
+            // Ultrasonic
+            if (data.ultrasonic) {
+                updateUltrasonic(data.ultrasonic);
+            }
+
+            // Stats
+            if (data.stats) {
+                document.getElementById('cmdCount').textContent = data.stats.commands_sent;
+                document.getElementById('reconnects').textContent = data.stats.reconnects;
+            }
+
+            // Navigation
+            if (data.navigation) {
+                updateNavStatus(data.navigation);
+            }
+
+            // Mode
+            if (data.mode) {
+                updateModeUI(data.mode);
+            }
+        }
+
+        function updateUltrasonic(us) {
+            const maxDist = 400;
+            const emergency = 15;
+            const slow = 50;
+
+            function updateBar(id, valId, value) {
+                const percent = Math.min(100, (value / maxDist) * 100);
+                const bar = document.getElementById(id);
+                const valEl = document.getElementById(valId);
+                bar.style.width = `${percent}%`;
+                valEl.textContent = `${value} cm`;
+
+                if (value < emergency) {
+                    bar.style.background = '#ff4444';
+                    bar.classList.add('danger');
+                } else if (value < slow) {
+                    bar.style.background = '#ffaa00';
+                    bar.classList.remove('danger');
+                } else {
+                    bar.style.background = 'var(--accent-primary)';
+                    bar.classList.remove('danger');
+                }
+            }
+
+            updateBar('usBarL', 'usValL', us.l);
+            updateBar('usBarM', 'usValM', us.m);
+            updateBar('usBarR', 'usValR', us.r);
+
+            // Safety status
+            const safetyDot = document.querySelector('.us-safety-dot');
+            const safetyText = document.getElementById('usSafetyText');
+
+            // Handle null/undefined elements gracefully if called before DOM ready
+            if (safetyDot && safetyText) {
+                if (us.safety_active) {
+                    safetyDot.className = 'us-safety-dot danger';
+                    safetyText.textContent = '⚠️ OBSTACLE DETECTED';
+                } else if (us.speed_factor < 1.0) {
+                    safetyDot.className = 'us-safety-dot warning';
+                    safetyText.textContent = `Slowing (${Math.round(us.speed_factor * 100)}%)`;
+                } else {
+                    safetyDot.className = 'us-safety-dot safe';
+                    safetyText.textContent = 'Clear';
+                }
+            }
+        }
+
+        function updateAccelBar(axis, value) {
+            const fill = document.getElementById(`accel${axis}`);
+            const valSpan = document.getElementById(`accel${axis}Val`);
+
+            // Normalize to 0-100% (assuming range -10 to 10)
+            const percent = Math.min(100, Math.max(0, (value + 10) / 20 * 100));
+            fill.style.width = `${percent}%`;
+
+            // Color based on value
+            if (Math.abs(value) > 5) {
+                fill.style.background = 'var(--accent-warning)';
+            } else {
+                fill.style.background = 'var(--accent-primary)';
+            }
+
+            valSpan.textContent = value.toFixed(2);
+        }
+
+        function updateNavStatus(nav) {
+            const stateEl = document.querySelector('#navStatus .nav-state');
+            stateEl.textContent = nav.state || 'IDLE';
+            stateEl.className = `nav-state ${(nav.state || 'idle').toLowerCase()}`;
+
+            if (nav.target_node) {
+                document.querySelector('#navTarget .value').textContent = nav.target_node.name;
+            } else {
+                document.querySelector('#navTarget .value').textContent = 'None';
+            }
+
+            document.querySelector('#navDistance .value').textContent =
+                nav.distance_to_target ? nav.distance_to_target.toFixed(1) + ' m' : '-- m';
+
+            // Progress bar
+            if (nav.progress) {
+                const [current, total] = nav.progress.split('/');
+                const percent = total > 0 ? (current / total) * 100 : 0;
+                document.querySelector('.progress-fill').style.width = `${percent}%`;
+                document.querySelector('.progress-text').textContent = nav.progress;
+            }
+        }
+
+        // ============================================================
+        // MAP INITIALIZATION
+        // ============================================================
+        function initMap() {
+            // Default to a neutral location (will be updated with GPS)
+            map = L.map('map').setView([12.9716, 77.5946], 18);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 22,
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            // Create rover trail polyline (initially empty)
+            roverTrail = L.polyline([], {
+                color: '#00d4ff',
+                weight: 3,
+                opacity: 0.8,
+                lineCap: 'round',
+                lineJoin: 'round',
+                dashArray: null
+            }).addTo(map);
+
+            // Rover marker with directional icon
+            updateRoverMarkerIcon(0);
+
+            // Click handler for adding waypoints
+            map.on('click', (e) => {
+                if (addNodeMode) {
+                    const { lat, lng } = e.latlng;
+                    send({
+                        type: 'add_node',
+                        lat: lat,
+                        lon: lng,
+                        name: `WP${Object.keys(waypointMarkers).length + 1}`
+                    });
+                }
+            });
+        }
+
+        // ============================================================
+        // ROVER POSITION & TRAIL
+        // ============================================================
+        function updateRoverMarkerIcon(heading) {
+            const roverIcon = L.divIcon({
+                className: 'rover-icon',
+                html: `<div class="rover-marker-wrapper">
+                    <div class="rover-direction" style="transform: rotate(${heading}deg)">▲</div>
+                    <div class="rover-body">🤖</div>
+                    <div class="rover-pulse"></div>
+                </div>`,
+                iconSize: [50, 50],
+                iconAnchor: [25, 25]
+            });
+
+            if (roverMarker) {
+                roverMarker.setIcon(roverIcon);
+            } else {
+                roverMarker = L.marker([12.9716, 77.5946], {
+                    icon: roverIcon,
+                    zIndexOffset: 1000  // Keep rover on top
+                }).addTo(map);
+            }
+        }
+
+        function updateRoverPosition(lat, lon, heading) {
+            // First valid GPS - center map
+            if (!hasReceivedGPS && lat !== 0 && lon !== 0) {
+                hasReceivedGPS = true;
+                map.setView([lat, lon], 18);
+                lastRoverLat = lat;
+                lastRoverLon = lon;
+            }
+
+            // Calculate distance from last point
+            const distance = haversineDistance(lastRoverLat, lastRoverLon, lat, lon);
+
+            // Add to trail if moved enough
+            if (distance >= MIN_TRAIL_DISTANCE) {
+                addTrailPoint(lat, lon);
+                lastRoverLat = lat;
+                lastRoverLon = lon;
+            }
+
+            // Update marker position with smooth transition
+            if (roverMarker) {
+                roverMarker.setLatLng([lat, lon]);
+            }
+
+            // Update heading direction
+            if (heading !== lastRoverHeading) {
+                lastRoverHeading = heading;
+                updateRoverMarkerIcon(heading);
+            }
+
+            // Auto-follow if enabled
+            if (followRoverMode) {
+                map.panTo([lat, lon], { animate: true, duration: 0.3 });
+            }
+        }
+
+        function addTrailPoint(lat, lon) {
+            roverTrailPoints.push([lat, lon]);
+
+            // Limit trail length
+            if (roverTrailPoints.length > MAX_TRAIL_POINTS) {
+                roverTrailPoints.shift();
+            }
+
+            // Update polyline
+            roverTrail.setLatLngs(roverTrailPoints);
+        }
+
+        function clearTrail() {
+            roverTrailPoints = [];
+            roverTrail.setLatLngs([]);
+        }
+
+        // Simple haversine for trail distance check
+        function haversineDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371000; // Earth radius in meters
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function addWaypointMarker(node) {
+            const icon = L.divIcon({
+                className: 'waypoint-icon',
+                html: `<div class="waypoint-marker ${node.visited ? 'visited' : ''}">${node.id}</div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
+
+            const marker = L.marker([node.lat, node.lon], { icon: icon }).addTo(map);
+            marker.bindPopup(`<b>${node.name}</b><br>Lat: ${node.lat.toFixed(6)}<br>Lon: ${node.lon.toFixed(6)}`);
+
+            waypointMarkers[node.id] = marker;
+            updateWaypointList();
+        }
+
+        function updateGraph(graphData) {
+            // Clear existing
+            Object.values(waypointMarkers).forEach(m => m.remove());
+            waypointMarkers = {};
+            pathLines.forEach(l => l.remove());
+            pathLines = [];
+
+            // Add nodes
+            graphData.nodes.forEach(node => {
+                addWaypointMarker(node);
+            });
+
+            // Draw edges
+            Object.entries(graphData.edges).forEach(([nodeId, connections]) => {
+                const node = graphData.nodes.find(n => n.id == nodeId);
+                if (!node) return;
+
+                connections.forEach(connId => {
+                    const connNode = graphData.nodes.find(n => n.id == connId);
+                    if (!connNode) return;
+
+                    // Only draw each edge once
+                    if (nodeId < connId) {
+                        const line = L.polyline([
+                            [node.lat, node.lon],
+                            [connNode.lat, connNode.lon]
+                        ], {
+                            color: 'var(--accent-primary)',
+                            weight: 2,
+                            opacity: 0.7
+                        }).addTo(map);
+                        pathLines.push(line);
+                    }
+                });
+            });
+
+            updateWaypointList();
+        }
+
+        function clearAllWaypoints() {
+            Object.values(waypointMarkers).forEach(m => m.remove());
+            waypointMarkers = {};
+            pathLines.forEach(l => l.remove());
+            pathLines = [];
+            updateWaypointList();
+        }
+
+        function updateWaypointList() {
+            const list = document.getElementById('waypointList');
+            list.innerHTML = '';
+
+            Object.entries(waypointMarkers).forEach(([id, marker]) => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span class="wp-id">#${id}</span>
+                    <span class="wp-name">Waypoint ${id}</span>
+                    <button class="wp-connect" data-id="${id}">🔗</button>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        // ============================================================
+        // CONTROLS
+        // ============================================================
+        function setupControls() {
+            // Mode buttons
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const mode = btn.dataset.mode;
+                    setMode(mode);
+                });
+            });
+
+            // Manual control buttons
+            document.getElementById('btnForward').addEventListener('mousedown', () => drive('forward'));
+            document.getElementById('btnForward').addEventListener('mouseup', () => drive('stop'));
+            document.getElementById('btnReverse').addEventListener('mousedown', () => drive('reverse'));
+            document.getElementById('btnReverse').addEventListener('mouseup', () => drive('stop'));
+            document.getElementById('btnLeft').addEventListener('mousedown', () => turn('left'));
+            document.getElementById('btnLeft').addEventListener('mouseup', () => drive('stop'));
+            document.getElementById('btnRight').addEventListener('mousedown', () => turn('right'));
+            document.getElementById('btnRight').addEventListener('mouseup', () => drive('stop'));
+            document.getElementById('btnStop').addEventListener('click', () => drive('stop'));
+
+            // Pivot buttons
+            document.getElementById('pivot90Left').addEventListener('click', () => pivot(-90));
+            document.getElementById('pivot90Right').addEventListener('click', () => pivot(90));
+
+            // Emergency stop
+            document.getElementById('emergencyStop').addEventListener('click', () => {
+                send({ type: 'emergency_stop' });
+            });
+
+            // Map controls
+            document.getElementById('centerRover').addEventListener('click', () => {
+                const lat = parseFloat(document.getElementById('gpsLat').textContent);
+                const lon = parseFloat(document.getElementById('gpsLon').textContent);
+                if (!isNaN(lat) && !isNaN(lon)) {
+                    map.setView([lat, lon], 18);
+                }
+            });
+
+            document.getElementById('addNodeMode').addEventListener('click', (e) => {
+                addNodeMode = !addNodeMode;
+                e.target.classList.toggle('active', addNodeMode);
+                document.getElementById('mapInfo').textContent =
+                    addNodeMode ? '📍 Click map to add waypoint' : 'Click map to add waypoints';
+            });
+
+            document.getElementById('clearNodes').addEventListener('click', () => {
+                if (confirm('Clear all waypoints?')) {
+                    send({ type: 'clear_graph' });
+                }
+            });
+
+            // Follow rover toggle
+            document.getElementById('followRover').addEventListener('click', (e) => {
+                followRoverMode = !followRoverMode;
+                e.target.classList.toggle('active', followRoverMode);
+                document.getElementById('mapInfo').textContent =
+                    followRoverMode ? '👁️ Following rover...' : 'Click map to add waypoints';
+
+                // If enabling, immediately center on rover
+                if (followRoverMode && hasReceivedGPS) {
+                    map.setView([lastRoverLat, lastRoverLon], map.getZoom());
+                }
+            });
+
+            // Clear trail button
+            document.getElementById('clearTrail').addEventListener('click', () => {
+                clearTrail();
+                document.getElementById('mapInfo').textContent = 'Trail cleared';
+                setTimeout(() => {
+                    document.getElementById('mapInfo').textContent = 'Click map to add waypoints';
+                }, 2000);
+            });
+
+            // Navigation buttons
+            document.getElementById('startNav').addEventListener('click', () => {
+                // Get all node IDs in order
+                const path = Object.keys(waypointMarkers).map(Number);
+                if (path.length > 0) {
+                    send({ type: 'set_path', path: path });
+                    setMode('AUTONOMOUS');
+                }
+            });
+
+            document.getElementById('stopNav').addEventListener('click', () => {
+                setMode('MANUAL');
+            });
+
+            // Keyboard controls
+            document.addEventListener('keydown', (e) => {
+                if (currentMode !== 'MANUAL') return;
+                if (keysPressed.has(e.key.toLowerCase())) return;
+
+                keysPressed.add(e.key.toLowerCase());
+
+                switch (e.key.toLowerCase()) {
+                    case 'w': drive('forward'); break;
+                    case 's': drive('reverse'); break;
+                    case 'a': turn('left'); break;
+                    case 'd': turn('right'); break;
+                    case ' ':
+                        e.preventDefault();
+                        drive('stop');
+                        break;
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                keysPressed.delete(e.key.toLowerCase());
+
+                switch (e.key.toLowerCase()) {
+                    case 'w':
+                    case 's':
+                    case 'a':
+                    case 'd':
+                        drive('stop');
+                        break;
+                }
+            });
+        }
+
+        function drive(direction) {
+            send({ type: 'drive', direction: direction, speed: BASE_SPEED });
+        }
+
+        function turn(direction) {
+            // Direct motor commands for turning
+            // Left turn: M:-SPEED,SPEED (left backward, right forward)
+            // Right turn: M:SPEED,-SPEED (left forward, right backward)
+            const speed = PIVOT_SPEED;
+            if (direction === 'left') {
+                send({ type: 'motor', left: -speed, right: speed });
+            } else {
+                send({ type: 'motor', left: speed, right: -speed });
+            }
+        }
+
+        function pivot(angle) {
+            send({ type: 'pivot', angle: angle });
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            send({ type: 'mode', mode: mode });
+            updateModeUI(mode);
+        }
+
+        function updateModeUI(mode) {
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            const manualControls = document.getElementById('manualControls');
+            if (mode === 'MANUAL') {
+                manualControls.classList.remove('disabled');
+            } else {
+                manualControls.classList.add('disabled');
+            }
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            setupControls();
+            connect();
+        });
+    </script>
+</body>
+
+</html>
